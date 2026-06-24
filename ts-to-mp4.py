@@ -5,72 +5,72 @@ import os
 import sys
 
 def select_files():
-    # Tkinter ana penceresini oluştur ve gizle
+    # Create and hide the main Tkinter window
     root = tk.Tk()
     root.withdraw() 
     
-    # Dosya seçme penceresini aç (Birden fazla dosya seçimine izin verir)
+    # Open the file picker dialog (allows selecting multiple files)
     file_paths = filedialog.askopenfilenames(
-        title="Dönüştürülecek .ts dosyalarını seçin",
-        filetypes=[("TS Video Dosyaları", "*.ts"), ("Tüm Dosyalar", "*.*")]
+        title="Select the .ts files to convert",
+        filetypes=[("TS Video Files", "*.ts"), ("All Files", "*.*")]
     )
     return file_paths
 
 def convert_ts_to_mp4(input_file):
-    # Dosyanın .ts olup olmadığını kontrol et
+    # Check whether the file has a .ts extension
     if not input_file.lower().endswith('.ts'):
-        print(f"Atlanıyor {input_file}: .ts uzantılı bir dosya değil.")
+        print(f"Skipping {input_file}: not a .ts file.")
         return
 
-    # Çıktı dosyası için .mp4 uzantılı ismi oluştur
+    # Build the .mp4 output filename
     base_name = os.path.splitext(input_file)[0]
     output_file = f"{base_name}.mp4"
 
-    print(f"\nDönüştürülüyor: {os.path.basename(input_file)} -> {os.path.basename(output_file)}")
+    print(f"\nConverting: {os.path.basename(input_file)} -> {os.path.basename(output_file)}")
     
-    # Binaries klasörü içindeki ffmpeg.exe'nin tam yolunu belirliyoruz
+    # Resolve the full path to ffmpeg.exe in the Binaries folder
     script_dir = os.path.dirname(os.path.abspath(__file__))
     ffmpeg_exe = os.path.join(script_dir, 'Binaries', 'ffmpeg.exe')
     
     if not os.path.exists(ffmpeg_exe):
-        print(f"\nHATA: ffmpeg.exe bulunamadı. Lütfen '{ffmpeg_exe}' konumunda olduğundan emin olun.")
+        print(f"\nERROR: ffmpeg.exe not found. Make sure it exists at '{ffmpeg_exe}'.")
         return False
     
-    # FFmpeg komutu: -c copy parametresi ile video/ses yeniden kodlanmaz, sadece format değişir. (Çok hızlıdır)
+    # FFmpeg command: -c copy avoids re-encoding and only changes the container format. (Very fast)
     command = [ffmpeg_exe, '-i', input_file, '-c', 'copy', output_file]
     
     try:
-        # FFmpeg komutunu çalıştır
+        # Run the FFmpeg command
         subprocess.run(command, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        print(f"Başarıyla dönüştürüldü: {os.path.basename(output_file)}")
+        print(f"Successfully converted: {os.path.basename(output_file)}")
     except FileNotFoundError:
-        print("\nHATA: ffmpeg uygulaması çalıştırılamadı.")
+        print("\nERROR: ffmpeg could not be executed.")
         return False
     except subprocess.CalledProcessError as e:
-        print(f"\nHATA: {os.path.basename(input_file)} dönüştürülürken bir hata oluştu:\n{e.stderr.decode('utf-8', errors='ignore')}")
+        print(f"\nERROR: An error occurred while converting {os.path.basename(input_file)}:\n{e.stderr.decode('utf-8', errors='ignore')}")
         return False
     
     return True
 
 def main():
-    print("Lütfen açılan pencereden dönüştürmek istediğiniz .ts dosyalarını seçin...")
+    print("Please select the .ts files you want to convert from the dialog window...")
     files = select_files()
     
     if not files:
-        print("Hiç dosya seçilmedi. İşlem iptal ediliyor.")
+        print("No files were selected. Cancelling the operation.")
         return
 
-    print(f"Toplam {len(files)} dosya seçildi. Dönüştürme işlemi başlıyor...\n")
+    print(f"{len(files)} files selected in total. Starting conversion...\n")
     
     for file in files:
         success = convert_ts_to_mp4(file)
-        if success is False: # Eğer ffmpeg yoksa işlemi tamamen durdur
+        if success is False: # Stop the process entirely if ffmpeg is unavailable
              break
         
-    print("\nTüm işlemler tamamlandı!")
+    print("\nAll operations completed!")
     
-    # Terminal hemen kapanmasın diye kullanıcıdan bir tuşa basmasını isteyelim
-    input("Çıkmak için Enter'a basın...")
+    # Ask the user to press a key so the terminal does not close immediately
+    input("Press Enter to exit...")
 
 if __name__ == "__main__":
     main()
